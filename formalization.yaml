@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Periodic Tessellations of the Dominant Weyl Chamber by Horn Polytopes (MathOverflow 313075)"
+  description: >-
+    Complete, self-contained Lean 4 affirmative resolution of MathOverflow
+    question 313075 (posed by Denis Serre on October 17, 2018), with companion
+    AMS LaTeX paper in paper/mathoverflow_313075.tex. Proves over the single
+    Mathlib import Mathlib.Analysis.Matrix.Spectrum that for every n >= 2, the
+    closed dominant Weyl chamber chamber n = {x : TraceZero n | Monotone x.val}
+    admits a canonical periodic lattice tessellation by Horn polytopes
+    weylTile m = hornPolytope (tileCenter m) (weylVector n) indexed by
+    m : Fin (n - 1) -> Nat, equally realized by real symmetric matrices, with
+    nonempty pairwise disjoint interiors and strictly interior tiles congruent
+    to the regular permutohedron weylPermutohedron n (via a self-contained
+    proof of hornPolytope a (weylVector n) = realHornPolytope a (weylVector n)
+    = {c in chamber n | c - a in weylPermutohedron n} for all a with unit
+    adjacent spectral gaps, using no external Horn-conjecture or Schubert
+    calculus results).
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.SP", "math.MG", "math.RT"]
+  msc2020: ["15A42", "52C22", "15B57", "22E46", "52B12"]
+
+sources:
+  - title: "Periodic Tessellations of the Dominant Weyl Chamber by Horn Polytopes"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_313075.tex"
+    relationship: "other"
+    note: "Original unconditional affirmative resolution of MathOverflow question 313075 for all n >= 2 via a canonical periodic A_{n-1}^*-Voronoi tessellation of the dominant Weyl chamber by Weyl-vector Horn polytopes Q(a_m, rho_n) = Q_R(a_m, rho_n), proved from elementary matrix analysis via Lidskii spectral splitting, Cayley orthogonal-group distance minimization, a Sylvester-operator second-variation obstruction, and level-set Voronoi induction; formalized in Mathoverflow313075.lean with AMS paper paper/mathoverflow_313075.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Tiling with Horn's polytopes"
+    authors:
+      - "Denis Serre"
+    type: "website"
+    location: "https://mathoverflow.net/questions/313075"
+    relationship: "background"
+    note: "Source MathOverflow question 313075 (asked October 17, 2018), asking whether for every n >= 2 the dominant Weyl chamber P_n in the trace-zero hyperplane admits a tessellation by Horn polytopes Q(a, b) of spectra of sums of n x n Hermitian matrices with a, b in P_n (and remarking that periodic tiling appeared to be out of the question)."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Eigenvalues of sums of Hermitian matrices"
+    authors:
+      - "Alfred Horn"
+    type: "paper"
+    location: "Pacific Journal of Mathematics 12 (1962), no. 1, 225-241"
+    relationship: "background"
+    note: "Classical formulation of Horn's eigenvalue inequalities for sums of Hermitian matrices."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "The proper values of the sum and product of symmetric matrices"
+    authors:
+      - "Viktor Borisovich Lidskii"
+    type: "paper"
+    location: "Doklady Akademii Nauk SSSR (N.S.) 75 (1950), no. 6, 769-772"
+    relationship: "background"
+    note: "Original source of Lidskii's subset-sum eigenvalue inequality (proved from scratch in Mathoverflow313075.lean)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Sphere Packings, Lattices and Groups"
+    authors:
+      - "John Horton Conway"
+      - "Neil James Alexander Sloane"
+    type: "book"
+    location: "3rd ed., Grundlehren der mathematischen Wissenschaften, vol. 290, Springer-Verlag, New York, 1999"
+    relationship: "background"
+    note: "Standard reference for the dual root lattice A_{n-1}^* and its permutohedral Voronoi cell (proved from scratch by level-set induction in Mathoverflow313075.lean)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over the single Mathlib import
+    Mathlib.Analysis.Matrix.Spectrum of: (1) the exact real-symmetric
+    Weyl-vector Horn polytope identity realHornPolytope_weylVector for every
+    a in TraceZero n with unit adjacent spectral gaps; (2) the exact complex
+    Hermitian Weyl-vector Horn polytope identity hornPolytope_weylVector;
+    (3) the canonical periodic, injective, locally finite, real-and-complex
+    Weyl-vector Horn tessellation periodic_weylVector_tiling of chamber n for
+    every n >= 2 with tileCenter m in interior (weylTile m), pairwise disjoint
+    interiors, and full congruent permutohedral tiles for all m >= 1; and
+    (4) the affirmative resolution mathoverflow_313075 of MathOverflow question
+    313075.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 313075 (Denis Serre, 2018); formalized directly over a single Mathlib import without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the elementary Sylvester-operator proof of the Weyl-vector Horn polytope identity and the canonical periodic A_{n-1}^*-Voronoi chamber tessellation, wrote Mathoverflow313075.lean, and prepared paper/mathoverflow_313075.tex."
+
+fidelity:
+  divergences: >-
+    None. The trace-zero hyperplane TraceZero n = {x : Fin n -> R // sum x_i = 0}
+    carries the standard Euclidean subspace topology, chamber n is
+    {x | Monotone x.val}, hornPolytope a b is the exact set of nondecreasing
+    spectra (with multiplicity, via Matrix.IsHermitian.eigenvalues_0 reversed)
+    of sums A + B of n x n complex Hermitian matrices with ordered spectra a
+    and b, and a tessellation of chamber n is formalized as a locally finite
+    family of Horn polytopes covering chamber n whose members have nonempty,
+    pairwise disjoint interiors in TraceZero n, matching MathOverflow question
+    313075 verbatim.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all four exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 313075, explicit low-dimensional polytope and Horn-triple verification for n = 2, 3, 4, 5, and programmatic declaration-level alignment check against paper/mathoverflow_313075.tex."
+
+alignment:
+  namespace: "Mathoverflow313075"
+  statements:
+    - source: "Theorem 1.2 (paper/mathoverflow_313075.tex); exact real-symmetric Weyl-vector Horn polytope identity"
+      lean: "Mathoverflow313075.realHornPolytope_weylVector"
+      module: "Mathoverflow313075"
+      status: "proved"
+      note: "Proves that for every a in TraceZero n with unit adjacent spectral gaps a_{i+1} - a_i >= 1, realHornPolytope a (weylVector n) = {c in chamber n | c - a in weylPermutohedron n}."
+    - source: "Theorem 1.2 (paper/mathoverflow_313075.tex); exact complex Hermitian Weyl-vector Horn polytope identity"
+      lean: "Mathoverflow313075.hornPolytope_weylVector"
+      module: "Mathoverflow313075"
+      status: "proved"
+      note: "Proves that for every a in TraceZero n with unit adjacent spectral gaps a_{i+1} - a_i >= 1, hornPolytope a (weylVector n) = {c in chamber n | c - a in weylPermutohedron n}."
+    - source: "Theorem 1.3 (paper/mathoverflow_313075.tex); canonical periodic Weyl-vector Horn tessellation of chamber n"
+      lean: "Mathoverflow313075.periodic_weylVector_tiling"
+      module: "Mathoverflow313075"
+      status: "proved"
+      note: "Proves that for every n >= 2, m |-> weylTile m = hornPolytope (tileCenter m) (weylVector n) (m : Fin (n - 1) -> Nat) is an injective, locally finite, real-and-complex Horn tessellation of chamber n with tileCenter m in interior (weylTile m), pairwise disjoint interiors, and full congruent permutohedral tiles for all m >= 1."
+    - source: "Corollary 1.4 (paper/mathoverflow_313075.tex); affirmative resolution of MathOverflow question 313075"
+      lean: "Mathoverflow313075.mathoverflow_313075"
+      module: "Mathoverflow313075"
+      status: "proved"
+      note: "Proves that for every n >= 2, chamber n admits a locally finite tessellation by Horn polytopes hornPolytope a b (a, b in chamber n) with nonempty, pairwise disjoint interiors in TraceZero n."

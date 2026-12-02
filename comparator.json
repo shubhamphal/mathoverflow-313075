@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow313075.realHornPolytope_weylVector",
+    "Mathoverflow313075.hornPolytope_weylVector",
+    "Mathoverflow313075.periodic_weylVector_tiling",
+    "Mathoverflow313075.mathoverflow_313075"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

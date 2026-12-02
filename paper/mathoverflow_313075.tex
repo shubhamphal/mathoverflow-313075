@@ -1,0 +1,1080 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\leanid}[1]{{\let\_\leandus\texttt{#1}}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\K}{\mathbb{K}}
+\newcommand{\specup}{\mathrm{spec}_{\uparrow}}
+\newcommand{\Herm}{\mathrm{Herm}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\Orth}{\mathrm{O}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\intr}{\mathrm{int}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\Hom}{\mathrm{Hom}}
+\newcommand{\tp}{\mathsf{T}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{question}[theorem]{Question}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Periodic Tessellations of the Weyl Chamber by Horn Polytopes]{Periodic
+Tessellations of the Dominant Weyl Chamber by Horn Polytopes}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 15A42, 52C22; Secondary 15B57, 22E46, 52B12}
+\keywords{Horn polytope, eigenvalues of sums of Hermitian matrices, Weyl
+chamber, Weyl vector, permutohedron, periodic tessellation, Lidskii inequality,
+dual root lattice, Voronoi cell, Sylvester operator}
+
+\begin{document}
+
+\begin{abstract}
+We resolve in the affirmative, for every integer $n \ge 2$, a question posed by
+Denis Serre (MathOverflow 313075, 2018): in the trace-zero hyperplane
+$H_n = \{x \in \R^n : x_1 + \cdots + x_n = 0\}$, does the closed dominant Weyl
+chamber $P_n = \{x \in H_n : x_1 \le \cdots \le x_n\}$ admit a locally finite
+tessellation by Horn polytopes $Q(a, b)$ of ordered spectra of sums $A + B$ of
+$n \times n$ Hermitian matrices with ordered spectra $a, b \in P_n$? Contrary
+to the expectation stated in the problem that periodic tilings should be
+unavailable, we construct a canonical periodic lattice tessellation of $P_n$ in
+which every tile shares the same second spectrum, the Weyl vector
+$\rho_n \in P_n$ with entries $(\rho_n)_i = i - (n + 1)/2$, and is equally
+realized by real symmetric matrices. First, for every $a \in H_n$ with adjacent
+spectral gaps $a_{i+1} - a_i \ge 1$, we prove directly from elementary matrix
+analysis---without invoking Horn's conjecture, symplectic convexity, Schubert
+calculus, or Fulton's real-symmetric comparison theorem---that both
+$Q(a, \rho_n)$ and its real symmetric counterpart $Q_{\R}(a, \rho_n)$ equal the
+chamber-truncated regular permutohedron $(a + \Pi_{n-1}) \cap P_n$, where
+$\Pi_{n-1}$ is cut out on $H_n$ by the Lidskii inequalities
+$\sum_{k \in K} x_k \ge -|K|(n - |K|)/2$. The converse inclusion rests on
+compact orthogonal-group distance minimization and a Sylvester-operator
+factorization $\mathcal{Q}(X) = -\langle X, L_B L_C^{-1} L_A X \rangle$ of the
+second variation across two-block splittings. Second, an inductive level-set
+Voronoi decomposition on the scaled weight lattice $A_{n-1}^*$ spanned by
+$\omega_k = (-(n-k)^k, k^{n-k})$ shows that the family
+$T_m = Q(\rho_n + \sum_{k=1}^{n-1} m_k \omega_k, \rho_n)$ indexed by
+$m \in \Z_{\ge 0}^{n-1}$ is an injective, locally finite tessellation of $P_n$
+whose tiles have nonempty, pairwise disjoint interiors and whose strictly
+interior tiles ($m_k \ge 1$ for all $k$) are congruent untruncated translates
+of $\Pi_{n-1}$. All proofs are formally verified in Lean~4 against Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\subsection{Background and problem statement}\label{subsec:bg}
+
+For an integer $n \ge 1$, let
+\[
+  H_n := \Bigl\{ x = (x_1, \dots, x_n) \in \R^n : \sum_{i=1}^n x_i = 0 \Bigr\}
+\]
+be the $(n-1)$-dimensional trace-zero hyperplane endowed with the Euclidean
+inner product $\langle x, y \rangle = \sum_{i=1}^n x_i y_i$ and norm
+$\|x\| = \langle x, x \rangle^{1/2}$, and let
+\[
+  P_n := \bigl\{ x \in H_n : x_1 \le x_2 \le \cdots \le x_n \bigr\}
+\]
+be the closed dominant Weyl chamber of type $A_{n-1}$. For an $n \times n$
+complex Hermitian matrix $A$, write
+$\specup(A) = (\lambda_1(A), \dots, \lambda_n(A)) \in \R^n$ for its eigenvalues
+listed in nondecreasing order $\lambda_1(A) \le \cdots \le \lambda_n(A)$,
+counted with multiplicity. Given $a, b \in P_n$, the associated \emph{Horn
+polytope} and its real symmetric analogue are
+\begin{align*}
+  Q(a, b) &:= \bigl\{ \specup(A + B) : A, B \in \Herm_n(\C),\
+    \specup(A) = a,\ \specup(B) = b \bigr\}, \\
+  Q_{\R}(a, b) &:= \bigl\{ \specup(A + B) : A, B \in \Sym_n(\R),\
+    \specup(A) = a,\ \specup(B) = b \bigr\},
+\end{align*}
+with $Q_{\R}(a, b) \subseteq Q(a, b) \subseteq P_n$. Determining $Q(a, b)$ is
+the classical eigenvalue problem initiated by Weyl~\cite{Weyl1912} and
+developed by Lidskii~\cite{Lidskii1950}, Wielandt~\cite{Wielandt1955}, and
+Horn~\cite{Horn1962}, who conjectured that $Q(a, b)$ is cut out inside $P_n$ by
+an inductively defined family of linear inequalities
+$\sum_{k \in K} c_k \ge \sum_{i \in I} a_i + \sum_{j \in J} b_j$ indexed by
+admissible triples $(I, J, K)$ of $r$-element subsets of $\{1, \dots, n\}$ with
+$\sum_{i \in I} i + \sum_{j \in J} j = \sum_{k \in K} k + r(r+1)/2$. Convexity
+and polyhedrality follow from the moment-map convexity theorems of
+Guillemin--Sternberg~\cite{GuilleminSternberg1982} and
+Kirwan~\cite{Kirwan1984}, necessity and sufficiency of Horn's inequalities were
+proved by Klyachko~\cite{Klyachko1998} and Knutson--Tao~\cite{KnutsonTao1999},
+and equality $Q_{\R}(a, b) = Q(a, b)$ follows together with Fulton's
+real-symmetric realization~\cite{Fulton2000} (see also
+Bhatia~\cite{Bhatia1997,Bhatia2001} and
+Coquereaux--McSwiggen--Zuber~\cite{CMZ2020}).
+
+Because the number of irredundant Horn inequalities grows rapidly with $n$
+(already $12$ for $n = 3$, $41$ for $n = 4$, and $142$ for $n = 5$), generic
+Horn polytopes exhibit intricate combinatorial types. Motivated by the collapse
+of Horn facets at special spectra, Denis Serre~\cite{Serre2018} asked the
+following question in October 2018, adding that periodic tilings appeared to be
+out of the question.
+
+\begin{question}[{Serre~\cite{Serre2018}}]\label{q:serre}
+For every integer $n \ge 2$, does $P_n$ admit a locally finite tessellation by
+Horn polytopes $Q(a, b)$ with $a, b \in P_n$, having nonempty, pairwise
+disjoint interiors in $H_n$?
+\end{question}
+
+Here a collection $\mathcal{T}$ of subsets of $H_n$ is a \emph{tessellation} of
+$P_n$ if $\bigcup_{T \in \mathcal{T}} T = P_n$, $\mathcal{T}$ is locally finite
+in $H_n$ (every point of $H_n$ has a neighborhood meeting only finitely many
+$T \in \mathcal{T}$), every $T \in \mathcal{T}$ has nonempty interior
+$\intr_{H_n}(T)$ in $H_n$, and distinct tiles $T \ne T'$ in $\mathcal{T}$
+satisfy $\intr_{H_n}(T) \cap \intr_{H_n}(T') = \emptyset$.
+
+\subsection{Main results}\label{subsec:main}
+
+We answer Question~\ref{q:serre} unconditionally in the affirmative for every
+$n \ge 2$ by constructing a canonical \emph{periodic} lattice tessellation of
+$P_n$ by Horn polytopes. Define the \emph{Weyl vector} $\rho_n \in P_n$ and the
+\emph{regular permutohedron} $\Pi_{n-1} \subset H_n$ by
+\begin{align}
+  (\rho_n)_i &:= i - \frac{n + 1}{2} \qquad (1 \le i \le n), \label{eq:rho}\\
+  \Pi_{n-1} &:= \Bigl\{ x \in H_n : \forall K \subseteq \{1, \dots, n\},\
+    \sum_{k \in K} x_k \ge -\frac{|K|(n - |K|)}{2} \Bigr\}. \label{eq:perm}
+\end{align}
+By Rado's theorem~\cite{Rado1952}, $\Pi_{n-1}$ is the convex hull of the
+$n$-factorial coordinate permutations of $\rho_n$, since
+$\sum_{j=1}^r (\rho_n)_j = -r(n - r)/2$; logically, we use only the facet
+description~\eqref{eq:perm}.
+
+\begin{theorem}[Exact Weyl-vector Horn polytope identity;
+  \leandecl{realHornPolytope\_weylVector}{5537},
+  \leandecl{hornPolytope\_weylVector}{5550}]\label{thm:weyl-horn}
+Let $n \ge 1$ and let $a \in H_n$ satisfy $a_{i+1} - a_i \ge 1$ for all
+$1 \le i \le n - 1$. Then
+\[
+  Q(a, \rho_n) = Q_{\R}(a, \rho_n) = (a + \Pi_{n-1}) \cap P_n
+    = \bigl\{ c \in P_n : c - a \in \Pi_{n-1} \bigr\}.
+\]
+\end{theorem}
+
+When $a_{i+1} - a_i \ge n$ for all $i$, the bound $|x_i| \le (n-1)/2$ on
+$\Pi_{n-1}$ gives $a + \Pi_{n-1} \subset P_n$, so $Q(a, \rho_n) = a + \Pi_{n-1}$
+is an untruncated permutohedron. Theorem~\ref{thm:weyl-horn} shows that
+$Q(a, \rho_n) = (a + \Pi_{n-1}) \cap P_n$ persists all the way down to unit
+gaps $a_{i+1} - a_i = 1$, including $Q(\rho_n, \rho_n)$ at the chamber apex,
+without acquiring any non-Lidskii facets.
+
+For $n \ge 2$ and $1 \le k \le n - 1$, define the scaled fundamental weights
+$\omega_k \in P_n$ by $(\omega_k)_i := -(n - k)$ for $1 \le i \le k$ and
+$(\omega_k)_i := k$ for $k + 1 \le i \le n$. They form a $\Z$-basis of the
+rescaled dual root (weight) lattice
+\[
+  A_{n-1}^* := \bigl\{ \lambda \in H_n : \forall i, j,\
+    \lambda_i - \lambda_j \in n\Z \bigr\}
+  = \bigoplus_{k=1}^{n-1} \Z\,\omega_k,
+\]
+whose closed Euclidean Voronoi cell is $\Pi_{n-1}$ (see Conway and
+Sloane~\cite[Chs.~4 and~21]{ConwaySloane1999}); note that
+$n\rho_n = \sum_{k=1}^{n-1} \omega_k$. For each
+$m = (m_1, \dots, m_{n-1}) \in \Z_{\ge 0}^{n-1}$, define
+\begin{equation}\label{eq:tile}
+  a_m := \rho_n + \sum_{k=1}^{n-1} m_k \omega_k \in P_n, \qquad
+  T_m := Q(a_m, \rho_n).
+\end{equation}
+Since $(a_m)_{i+1} - (a_m)_i = 1 + n m_i \ge 1$ for every $1 \le i \le n - 1$,
+every center $a_m$---including boundary centers with some $m_i = 0$---satisfies
+Theorem~\ref{thm:weyl-horn}.
+
+\begin{theorem}[Canonical periodic Weyl-vector Horn tessellation;
+  \leandecl{periodic\_weylVector\_tiling}{6373}]\label{thm:periodic}
+For every integer $n \ge 2$, the family $(T_m)_{m \in \Z_{\ge 0}^{n-1}}$
+in~\eqref{eq:tile} satisfies:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Shape and real realization:} for every
+    $m \in \Z_{\ge 0}^{n-1}$, $a_m \in P_n$, $\rho_n \in P_n$, and
+    $T_m = Q(a_m, \rho_n) = Q_{\R}(a_m, \rho_n) = (a_m + \Pi_{n-1}) \cap P_n$.
+  \item \emph{Covering and local finiteness:}
+    $\bigcup_{m \in \Z_{\ge 0}^{n-1}} T_m = P_n$, and $m \mapsto T_m$ is
+    locally finite in $H_n$.
+  \item \emph{Nonempty interiors and injectivity:}
+    $a_m \in \intr_{H_n}(T_m)$ for all $m$, and $m \mapsto T_m$ is injective.
+  \item \emph{Disjoint interiors:}
+    $\intr_{H_n}(T_{m_1}) \cap \intr_{H_n}(T_{m_2}) = \emptyset$ whenever
+    $m_1 \ne m_2$.
+  \item \emph{Interior periodicity:} if $m_k \ge 1$ for all $1 \le k \le n-1$,
+    then $T_m = a_m + \Pi_{n-1} \subset P_n$, a full translate of $\Pi_{n-1}$.
+\end{enumerate}
+\end{theorem}
+
+Moreover, whenever $m, d \in \Z_{\ge 0}^{n-1}$ satisfy
+$\{k : d_k > 0\} \subseteq \{k : m_k > 0\}$, one has
+$T_{m+d} = T_m + \sum_{k=1}^{n-1} d_k \omega_k$, so $(T_m)$ comprises at most
+$2^{n-1}$ translation classes (indexed by $\{k : m_k = 0\}$).
+
+\begin{corollary}[Affirmative resolution of Question~\ref{q:serre};
+  \leandecl{mathoverflow\_313075}{6400}]\label{cor:mo313075}
+For every integer $n \ge 2$, the set
+$\mathcal{T}_n := \{T_m : m \in \Z_{\ge 0}^{n-1}\}$ is a locally finite
+tessellation of $P_n$ by Horn polytopes $Q(a, b)$ ($a, b \in P_n$) with
+nonempty, pairwise disjoint interiors in $H_n$.
+\end{corollary}
+
+\subsection{Relation to Horn's conjecture and proof overview}\label{subsec:arch}
+
+Assuming the Klyachko~\cite{Klyachko1998} and
+Knutson--Tao~\cite{KnutsonTao1999} theorem, the reverse inclusion of
+Theorem~\ref{thm:weyl-horn} reduces to noting that every admissible Horn triple
+$(I, J, K)$ of size $r$ ($I = \{i_1 < \cdots < i_r\}$,
+$K = \{k_1 < \cdots < k_r\}$) satisfies $i_t \le k_t$ and
+$\sum_{i \in I} i + \sum_{j \in J} j = \sum_{k \in K} k + r(r+1)/2$; since
+$p \mapsto a_p - p$ is nondecreasing when $a_{p+1} - a_p \ge 1$, every
+$c \in (a + \Pi_{n-1}) \cap P_n$ obeys
+\[
+  \sum_{i \in I} a_i + \sum_{j \in J} (\rho_n)_j
+    = \sum_{t=1}^r (a_{i_t} - i_t) + \sum_{t=1}^r k_t - \frac{r(n-r)}{2}
+    \le \sum_{k \in K} a_k - \frac{r(n-r)}{2} \le \sum_{k \in K} c_k.
+\]
+Crucially, none of~\cite{Fulton2000,GuilleminSternberg1982,Kirwan1984,
+Klyachko1998,KnutsonTao1999} is needed in our proof: the two first-level
+inequalities $i_t \le k_t$ and
+$\sum_{i \in I} i + \sum_{j \in J} j \le \sum_{k \in K} k + r(r+1)/2$ arise
+directly from the second variation of the real spectral map
+$\Phi_a : \Orth(n) \to P_n$,
+$\Phi_a(U) := \specup(\diag(a) + U\,\diag(\rho_n)\,U^{\tp})$. Section~\ref{sec:lidskii}
+proves Lidskii's inequality by positive/negative spectral splitting.
+Section~\ref{sec:cayley} gives a calculus-free $O(|s|^3)$ perturbation formula
+for simple eigenvalues along Cayley curves on $\Orth(n)$.
+Section~\ref{sec:sylvester} establishes the Sylvester-operator factorization
+$\mathcal{Q}(X) = -\langle X, L_B L_C^{-1} L_A X \rangle$ and rules out positive
+semidefiniteness on any two-block invariant splitting with strict Lidskii
+slack. Section~\ref{sec:realize} combines segment avoidance of pairwise
+intersections of critical trace hyperplanes, a non-critical interior seed, and
+orthogonal-group distance minimization to prove Theorem~\ref{thm:weyl-horn}.
+Section~\ref{sec:voronoi} proves the Voronoi characterization of $\Pi_{n-1}$ by
+level-set induction and deduces Theorem~\ref{thm:periodic} and
+Corollary~\ref{cor:mo313075} via $\rho_n$-tie-broken closest lattice points,
+closing with explicit examples for $n = 2, 3, 4$. Section~\ref{sec:lean}
+documents the Lean~4 formalization.
+
+\emph{Index convention.} Sections~\ref{sec:intro}--\ref{sec:voronoi} use
+$1$-based indices $i \in \{1, \dots, n\}$; the Lean~4 development uses
+$0$-based \leanid{Fin}~$n$, where $(\rho_n)_i = i - (n-1)/2$, $\omega_k$ is
+indexed by $k \in \{0, \dots, n-2\}$ with sign change at $k + 1$, and the
+index-sum bound reads
+$\sum_{i \in I} i + \sum_{j \in J} j \le \sum_{k \in K} k + r(r-1)/2$.
+
+\section{Spectral preliminaries and the Lidskii inclusion}\label{sec:lidskii}
+
+Let $\K \in \{\R, \C\}$ and let $A \in M_n(\K)$ be Hermitian ($A^* = A$), with
+ordered spectrum $\lambda_1(A) \le \cdots \le \lambda_n(A)$ and orthonormal
+eigenbasis $e_1(A), \dots, e_n(A) \in \K^n$ (\leandecl{incSpec}{188},
+\leandecl{incEigBasis}{249}). Since nondecreasing tuples with equal multisets
+coincide (\leandecl{eq\_of\_monotone\_of\_multiset\_eq}{287}), comparing
+characteristic roots gives $\specup(\diag(a)) = a$ for monotone $a$
+(\leandecl{incSpec\_diagonal}{346}),
+$\specup(U B U^{\tp}) = \specup(B)$ for $B \in \Sym_n(\R)$ and
+$U \in \Orth(n)$ (\leandecl{realIncreasingSpectrum\_orth\_conj}{360}),
+$Q_{\R}(a, b) \subseteq Q(a, b)$ via real-to-complex embedding
+(\leandecl{realHornPolytope\_subset\_hornPolytope}{387}), and
+$\sum_{i=1}^n \lambda_i(A) = \mathrm{Re}\,\tr(A)$
+(\leandecl{sum\_incSpec\_eq\_re\_trace}{269}).
+
+\begin{lemma}[Courant--Fischer comparison and Weyl bound;
+  \leandecl{incSpec\_mono\_of\_quad\_le}{546},
+  \leandecl{incSpec\_add\_scalar}{578},
+  \leandecl{abs\_realIncreasingSpectrum\_sub\_le}{977}]\label{lem:cf}
+Let $A, B \in M_n(\K)$ be Hermitian and $1 \le k \le n$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item If $\mathrm{Re}\langle v, A v \rangle \le \mathrm{Re}\langle v, B v \rangle$
+    for all $v \in \K^n$, then $\lambda_k(A) \le \lambda_k(B)$.
+  \item For every $\mu \in \R$, $\lambda_k(A + \mu I_n) = \lambda_k(A) + \mu$.
+  \item If $A, B \in \Sym_n(\R)$, then
+    $|\lambda_k(A) - \lambda_k(B)| \le \|A - B\|_{\mathrm{F}}$, where
+    $\|M\|_{\mathrm{F}} := (\sum_{i,j} M_{ij}^2)^{1/2}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), the subspaces $U = \spn\{e_i(A) : k \le i \le n\}$ and
+$W = \spn\{e_i(B) : 1 \le i \le k\}$ satisfy
+$\dim_{\K} U + \dim_{\K} W = (n - k + 1) + k = n + 1 > n$, so there exists a
+nonzero $v \in U \cap W$. Orthogonal expansion gives
+$\lambda_k(A)\|v\|^2 \le \mathrm{Re}\langle v, Av \rangle \le
+\mathrm{Re}\langle v, Bv \rangle \le \lambda_k(B)\|v\|^2$, whence
+$\lambda_k(A) \le \lambda_k(B)$. Part~(2) follows by the same intersection
+argument applied in both directions to $A + \mu I_n$ and $A$. For~(3), let
+$\varepsilon := \|A - B\|_{\mathrm{F}}$; Cauchy--Schwarz yields
+$|\langle v, (A - B)v \rangle| \le \varepsilon \|v\|^2$, and applying~(1)--(2)
+to $A$ against $B + \varepsilon I_n$ and $B$ against $A + \varepsilon I_n$
+gives $|\lambda_k(A) - \lambda_k(B)| \le \varepsilon$.
+\end{proof}
+
+\begin{proposition}[{Lidskii's inequality~\cite{Lidskii1950,Wielandt1955};
+  \leandecl{lidskii\_subset\_sum\_ge}{673}}]\label{prop:lidskii}
+Let $A, B \in \Herm_n(\C)$ and let $K \subseteq \{1, \dots, n\}$ have
+cardinality $r = |K|$. Then
+\[
+  \sum_{k \in K} \lambda_k(A + B)
+    \ge \sum_{k \in K} \lambda_k(A) + \sum_{j=1}^r \lambda_j(B).
+\]
+\end{proposition}
+
+\begin{proof}
+The case $r = 0$ is immediate; assume $1 \le r \le n$ and put
+$\tau := \lambda_r(B)$. Writing $B = U\,\diag(d)\,U^*$ with unitary $U$ and
+$d_i \in \R$, define the positive semidefinite Hermitian matrices
+$B_+ := U\,\diag(\max(d_i - \tau, 0))\,U^*$ and
+$B_- := U\,\diag(\max(\tau - d_i, 0))\,U^*$, so that
+$B = \tau I_n + B_+ - B_-$. By Lemma~\ref{lem:cf}(1)--(2),
+$\lambda_k(A + B) \ge \lambda_k(A - B_-) + \tau$ for each $k$, hence
+$\sum_{k \in K} \lambda_k(A + B) \ge \sum_{k \in K} \lambda_k(A - B_-) + r\tau$.
+Likewise $\lambda_k(A) - \lambda_k(A - B_-) \ge 0$ for every $1 \le k \le n$,
+so extending the sum from $K$ to $\{1, \dots, n\}$ and using monotonicity of
+$\lambda_j(B)$ gives
+\begin{align*}
+  \sum_{k \in K}\bigl(\lambda_k(A) - \lambda_k(A - B_-)\bigr)
+    &\le \sum_{k=1}^n\bigl(\lambda_k(A) - \lambda_k(A - B_-)\bigr)
+     = \mathrm{Re}\,\tr(B_-) \\
+    &= \sum_{j=1}^n \max\bigl(\tau - \lambda_j(B), 0\bigr)
+     = r\tau - \sum_{j=1}^r \lambda_j(B).
+\end{align*}
+Combining the two inequalities cancels $r\tau$ and yields the claim.
+\end{proof}
+
+\begin{corollary}[\leandecl{hornPolytope\_weylVector\_subset}{806}]\label{cor:fwd}
+For every $n \ge 1$ and $a \in H_n$,
+$Q_{\R}(a, \rho_n) \subseteq Q(a, \rho_n) \subseteq (a + \Pi_{n-1}) \cap P_n$.
+\end{corollary}
+
+\begin{proof}
+If $c = \specup(A + B) \in Q(a, \rho_n)$, then $c \in P_n$,
+$\sum_{i=1}^n (c_i - a_i) = 0$, and for every $K \subseteq \{1, \dots, n\}$ of
+size $r$, Proposition~\ref{prop:lidskii} yields
+$\sum_{k \in K}(c_k - a_k) \ge \sum_{j=1}^r (\rho_n)_j = -r(n - r)/2$
+(\leandecl{sum\_weylVec\_prefix}{788}), so $c - a \in \Pi_{n-1}$.
+\end{proof}
+
+\section{Cayley curves and algebraic eigenvalue perturbation}\label{sec:cayley}
+
+We vary $B_0 \in \Sym_n(\R)$ along its orthogonal similarity orbit via the
+rational Cayley transform (\leandecl{cayleyOrth}{1065}).
+
+\begin{lemma}[Cayley orthogonal curves; \leandecl{isUnit\_one\_sub\_skew}{1021},
+  \leandecl{cayleyOrth\_mul\_transpose}{1070},
+  \leandecl{cayleyOrth\_conj\_second\_order}{1150}]\label{lem:cayley}
+Let $Z \in M_n(\R)$ satisfy $Z^{\tp} = -Z$, and let $B_0 \in M_n(\R)$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item For all $t \in \R$, $I_n - tZ$ is invertible and
+    $\|M(I_n - tZ)^{-1}\|_{\mathrm{F}} \le \|M\|_{\mathrm{F}}$ for all
+    $M \in M_n(\R)$.
+  \item For all $s \in \R$,
+    $U_Z(s) := (I_n + \frac{s}{2}Z)(I_n - \frac{s}{2}Z)^{-1}$ satisfies
+    $U_Z(s) U_Z(s)^{\tp} = I_n$ and $U_Z(s)^{\tp} = U_Z(-s)$.
+  \item Putting $B_1 := Z B_0 - B_0 Z$ and
+    $B_2 := \frac{1}{2}(Z B_1 - B_1 Z)$, there exists $K \ge 0$ such that
+    $\|U_Z(s) B_0 U_Z(s)^{\tp} - (B_0 + s B_1 + s^2 B_2)\|_{\mathrm{F}}
+    \le K|s|^3$ for all $s \in [-1, 1]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Skew-symmetry implies $\langle v, Zv \rangle = 0$ for all $v \in \R^n$. Thus
+$(I_n - tZ)v = 0$ forces $\|v\|^2 = \langle v, (I_n - tZ)v \rangle = 0$, giving
+invertibility, and $\|(I_n - tZ)^{\tp} w\|^2 = \|w\|^2 + t^2\|Zw\|^2 \ge
+\|w\|^2$, so $((I_n - tZ)^{-1})^{\tp}$ is a Euclidean contraction; applying
+this row-wise yields~(1). Since $P = I_n + \frac{s}{2}Z$ and
+$M = I_n - \frac{s}{2}Z$ commute with $M^{\tp} = P$ and $P^{\tp} = M$, both
+identities in~(2) follow directly. Finally, the identity
+$(I_n + \frac{s}{2}Z) - (I_n + sZ + \frac{s^2}{2}Z^2)(I_n - \frac{s}{2}Z) =
+\frac{s^3}{4}Z^3$ and~(1) give
+$\|U_Z(s) - (I_n + sZ + \frac{s^2}{2}Z^2)\|_{\mathrm{F}} \le
+\frac{1}{4}\|Z^3\|_{\mathrm{F}}|s|^3$
+(\leandecl{cayleyOrth\_second\_order}{1127}); conjugating $B_0$ and using
+$\frac{1}{2}(Z^2 B_0 - 2 Z B_0 Z + B_0 Z^2) = B_2$ leaves only cubic and
+quartic powers of $s$, bounded by $K|s|^3$ on $[-1, 1]$.
+\end{proof}
+
+\begin{lemma}[Second-order perturbation of simple eigenvalues;
+  \leandecl{realIncreasingSpectrum\_second\_order}{1332}]\label{lem:pert}
+Let $C_0, B_1 \in \Sym_n(\R)$, $B_2 \in M_n(\R)$, and
+$C : \R \to \Sym_n(\R)$ satisfy
+$\|C(s) - (C_0 + s B_1 + s^2 B_2)\|_{\mathrm{F}} \le K_{\mathrm{err}}|s|^3$
+for all $|s| \le 1$. Suppose $c_0 := \specup(C_0)$ is strictly increasing, with
+orthonormal eigenbasis $v_1, \dots, v_n \in \R^n$ ($C_0 v_k = c_{0,k} v_k$),
+and set
+\[
+  \mu_{1,k} := \langle v_k, B_1 v_k \rangle, \qquad
+  \mu_{2,k} := \langle v_k, B_2 v_k \rangle
+    + \sum_{m \ne k} \frac{\langle v_m, B_1 v_k \rangle^2}{c_{0,k} - c_{0,m}}.
+\]
+Then there exist $\delta \in (0, 1]$ and $L \ge 0$ such that
+$|\lambda_k(C(s)) - (c_{0,k} + s\mu_{1,k} + s^2\mu_{2,k})| \le L|s|^3$ for all
+$|s| \le \delta$ and all $1 \le k \le n$.
+\end{lemma}
+
+\begin{proof}
+For each $k$, define $y_k, z_k \in v_k^\perp$ by
+\[
+  y_k := \sum_{m \ne k} \frac{\langle v_m, B_1 v_k \rangle}{c_{0,k} - c_{0,m}}
+    \,v_m, \qquad
+  z_k := \sum_{m \ne k}
+    \frac{\langle v_m, D_{1,k} y_k + B_2 v_k \rangle}{c_{0,k} - c_{0,m}}\,v_m,
+\]
+where $D_{p,k} := B_p - \mu_{p,k} I_n$. Expanding in $\{v_1, \dots, v_n\}$
+gives $(C_0 - c_{0,k} I_n)y_k + D_{1,k} v_k = 0$ and, using $B_1^{\tp} = B_1$,
+$(C_0 - c_{0,k} I_n)z_k + D_{1,k} y_k + D_{2,k} v_k = 0$. Hence the trial pair
+$w_k(s) := v_k + s y_k + s^2 z_k$ and
+$\mu_k(s) := c_{0,k} + s\mu_{1,k} + s^2\mu_{2,k}$ cancels through order $s^2$:
+\[
+  \bigl(C(s) - \mu_k(s) I_n\bigr) w_k(s)
+    = E(s) w_k(s) + s^3(D_{1,k} z_k + D_{2,k} y_k) + s^4 D_{2,k} z_k,
+\]
+with $E(s) := C(s) - (C_0 + s B_1 + s^2 B_2)$. Thus
+$\|(C(s) - \mu_k(s) I_n)w_k(s)\| \le R_3 |s|^3$ uniformly for $|s| \le 1$,
+while $\|w_k(s)\| \ge 1/2$ for small $|s|$. By Parseval's identity in an
+orthonormal eigenbasis of $C(s)$ (\leandecl{exists\_eig\_sub\_le\_residual}{1284}),
+some index $j$ obeys $|\lambda_j(C(s)) - \mu_k(s)| \le 2 R_3 |s|^3$. Since
+$|\lambda_j(C(s)) - c_{0,j}| = O(|s|)$ by Lemma~\ref{lem:cf}(3) and
+$|\mu_k(s) - c_{0,k}| = O(|s|)$, choosing $\delta > 0$ small relative to
+$\min_{p < q}(c_{0,q} - c_{0,p}) > 0$ forces $j = k$.
+\end{proof}
+
+\section{The Sylvester-operator Hessian obstruction}\label{sec:sylvester}
+
+We now show that across any simultaneous two-block invariant decomposition with
+strict Lidskii slack, the second variation cannot be positive semidefinite.
+
+\begin{lemma}[Invariant subspaces under simple spectrum;
+  \leandecl{invariant\_subspace\_eq\_eigenspan}{1721}]\label{lem:inv}
+Let $T \in \Sym_n(\R)$ have simple eigenvalues $\tau_1 < \cdots < \tau_n$ with
+orthonormal eigenbasis $u_1, \dots, u_n \in \R^n$, and let $W \subseteq \R^n$
+be a $T$-invariant subspace of dimension $r$. Then $S := \{i : u_i \in W\}$
+satisfies $|S| = r$, $u_i \in W$ for $i \in S$, and $u_{i'} \in W^\perp$ for
+$i' \notin S$; hence $T(W^\perp) \subseteq W^\perp$ and
+$\tr(T|_W) = \sum_{i \in S} \tau_i$.
+\end{lemma}
+
+\begin{proof}
+If $w \in W$ has support in $R \subseteq \{1, \dots, n\}$ and
+$\langle u_i, w \rangle \ne 0$ for some $i \in R$, applying
+$\prod_{q \in R \setminus \{i\}} (T - \tau_q I_n)$ keeps $w$ in $W$ and isolates
+a nonzero multiple of $u_i$, so $u_i \in W$. Thus every $i' \notin S$ satisfies
+$u_{i'} \in W^\perp$, so $\{u_i : i \in S\}$ is an orthonormal basis of $W$ and
+$|S| = \dim W = r$.
+\end{proof}
+
+\begin{lemma}[Sylvester--Woodbury dimension bound;
+  \leandecl{sylvester\_woodbury\_dim\_le}{1961}]\label{lem:woodbury}
+Let $(\mathcal{H}, \langle \cdot, \cdot \rangle)$ be a finite-dimensional real
+inner product space, let $P, R : \mathcal{H} \to \mathcal{H}$ be symmetric
+linear operators such that $Q := P + R$ is invertible, and assume that
+$M := -R Q^{-1} P$ satisfies $\langle x, Mx \rangle \ge 0$ for all
+$x \in \mathcal{H}$. If subspaces $V_+, W_+, U_- \subseteq \mathcal{H}$ satisfy
+$\langle x, Px \rangle > 0$ on $V_+ \setminus \{0\}$,
+$\langle y, Ry \rangle > 0$ on $W_+ \setminus \{0\}$, and
+$\langle z, Q^{-1} z \rangle < 0$ on $U_- \setminus \{0\}$, then
+$\dim V_+ + \dim W_+ + \dim U_- \le \dim \mathcal{H}$.
+\end{lemma}
+
+\begin{proof}
+From $P + R = Q$ we have
+$P Q^{-1} R = R - R Q^{-1} R = R Q^{-1} P = -M$,
+$P Q^{-1} P = P - P Q^{-1} R = P + M$, and
+$R Q^{-1} R = R - R Q^{-1} P = R + M$. By symmetry of $P$ and $R$, every pair
+$(x, y) \in \mathcal{H} \times \mathcal{H}$ satisfies
+\begin{equation}\label{eq:woodbury}
+  \bigl\langle Px + Ry,\, Q^{-1}(Px + Ry) \bigr\rangle
+    = \langle x, Px \rangle + \langle y, Ry \rangle
+      + \bigl\langle x - y,\, M(x - y) \bigr\rangle.
+\end{equation}
+For $(x, y) \in (V_+ \times W_+) \setminus \{(0, 0)\}$, the right-hand side
+of~\eqref{eq:woodbury} is strictly positive because
+$\langle x - y, M(x - y) \rangle \ge 0$ and the first two terms are
+nonnegative, not both zero. Thus $\Psi : V_+ \times W_+ \to \mathcal{H}$,
+$\Psi(x, y) := Px + Ry$, is injective and its image $S$ satisfies
+$S \cap U_- = \{0\}$, giving
+$\dim V_+ + \dim W_+ + \dim U_- = \dim(S + U_-) \le \dim \mathcal{H}$.
+\end{proof}
+
+\begin{proposition}[Two-block Hessian obstruction;
+  \leandecl{exists\_offdiag\_skew\_neg\_second\_var}{2085}]\label{prop:hessian}
+Let $a \in \R^n$ satisfy $a_{p+1} - a_p > 1$ for all $1 \le p \le n - 1$, let
+$B_0 \in \Sym_n(\R)$ satisfy $\specup(B_0) = \rho_n$, and assume that
+$C_0 := \diag(a) + B_0$ has simple spectrum $c = \specup(C_0)$ with orthonormal
+eigenbasis $v_1, \dots, v_n \in \R^n$. Let $K \subseteq \{1, \dots, n\}$
+satisfy $0 < r := |K| < n$ and $\sum_{k \in K}(c_k - a_k) > -r(n - r)/2$, and
+suppose $W := \spn\{v_k : k \in K\}$ is invariant under $A := \diag(a)$ and
+$B_0$. Then there exists $Z \in M_n(\R)$ with $Z^{\tp} = -Z$ such that, setting
+$B_1 := Z B_0 - B_0 Z$ and $B_2 := \frac{1}{2}(Z B_1 - B_1 Z)$, one has
+$\langle v_k, B_1 v_k \rangle = 0$ for all $1 \le k \le n$ and
+\[
+  \sum_{k \in K}\biggl(\langle v_k, B_2 v_k \rangle
+    + \sum_{m \ne k} \frac{\langle v_m, B_1 v_k \rangle^2}{c_k - c_m}\biggr)
+  < 0.
+\]
+\end{proposition}
+
+\begin{proof}
+Set $W^\perp = \spn\{v_{k'} : k' \in K^c\}$ ($\dim W^\perp = n - r$). By
+Lemma~\ref{lem:inv} applied to $A$ (in the standard basis $e_1, \dots, e_n$)
+and to $B_0$ (in an orthonormal eigenbasis $u_1, \dots, u_n$ with
+$B_0 u_j = (\rho_n)_j u_j$), there exist $r$-element subsets
+$I, J \subseteq \{1, \dots, n\}$ such that
+$W = \spn\{e_i : i \in I\} = \spn\{u_j : j \in J\}$,
+$W^\perp = \spn\{e_{i'} : i' \in I^c\} = \spn\{u_{j'} : j' \in J^c\}$, and
+\begin{equation}\label{eq:block-trace}
+  \sum_{k \in K} c_k = \tr(C_0|_W) = \tr(A|_W) + \tr(B_0|_W)
+    = \sum_{i \in I} a_i + \sum_{j \in J} (\rho_n)_j.
+\end{equation}
+
+Equip the $r(n - r)$-dimensional space
+$\mathcal{H} := \{X \in M_n(\R) : X(W) \subseteq W^\perp,\ X(W^\perp) = 0\}
+\cong \Hom_{\R}(W, W^\perp)$ with the Frobenius inner product
+$\langle X, Y \rangle_{\mathcal{H}} := \tr(X^{\tp} Y)$. For each
+$T \in \{A, B_0, C_0\}$, the Sylvester operator
+$L_T : \mathcal{H} \to \mathcal{H}$, $L_T(X) := XT - TX$, is diagonalized in
+the corresponding rank-one orthonormal basis
+$\{f_{s'} f_s^{\tp} : (s', s) \in S^c \times S\}$ with nonzero eigenvalues
+$\tau_s - \tau_{s'}$. Hence $L_A$, $L_B := L_{B_0}$, and $L_C := L_{C_0}$ are
+symmetric and invertible with $L_A + L_B = L_C$.
+
+For $X \in \mathcal{H}$, put $Z(X) := X - X^{\tp}$,
+$B_1(X) := Z(X)B_0 - B_0 Z(X)$, and
+$B_2(X) := \frac{1}{2}(Z(X)B_1(X) - B_1(X)Z(X))$. Then $B_1(X)$ equals
+$L_B(X) : W \to W^\perp$ on $W$ and $L_B(X)^{\tp} : W^\perp \to W$ on
+$W^\perp$, so $\langle v_k, B_1(X)v_k \rangle = 0$ for every $k$. Moreover,
+$\sum_{k \in K} \langle v_k, B_2(X)v_k \rangle =
+-\langle X, L_B X \rangle_{\mathcal{H}}$, whereas the resolvent sum vanishes on
+$m \in K$ and equals $\langle L_B X, L_C^{-1} L_B X \rangle_{\mathcal{H}}$. By
+symmetry of $L_B$ and $L_B - L_C = -L_A$, the second-order $K$-sum is
+\[
+  \mathcal{Q}(X)
+    = \langle L_B X, L_C^{-1} L_B X \rangle_{\mathcal{H}}
+      - \langle X, L_B X \rangle_{\mathcal{H}}
+    = -\langle X, L_B L_C^{-1} L_A X \rangle_{\mathcal{H}}.
+\]
+Assume for contradiction that $\mathcal{Q}(X) \ge 0$ for all
+$X \in \mathcal{H}$.
+
+\emph{Step 1: Order comparison $i_t \le k_t$.} Write
+$I = \{i_1 < \cdots < i_r\}$ and $K = \{k_1 < \cdots < k_r\}$. If $i_t > k_t$
+for some $t$, then in $W^\perp$ the subspaces
+$U_A = \spn\{e_{i'} : i' \in I^c,\ i' < i_t\}$ of dimension $i_t - t$
+(\leandecl{card\_compl\_lt\_orderEmb}{1919}) and
+$U_C = \spn\{v_{k'} : k' \in K^c,\ k' > k_t\}$ of dimension
+$(n - r) - (k_t - t)$ satisfy
+$\dim U_A + \dim U_C = (n - r) + (i_t - k_t) > \dim W^\perp$, yielding a
+nonzero $u \in U_A \cap U_C$. Likewise, in $W$ the subspaces
+$V_A = \spn\{e_i : i \in I,\ i \ge i_t\}$ of dimension $r - t + 1$ and
+$V_C = \spn\{v_k : k \in K,\ k \le k_t\}$ of dimension $t$ satisfy
+$\dim V_A + \dim V_C = r + 1 > \dim W$, yielding a nonzero
+$z \in V_A \cap V_C$. Define $X := L_A^{-1}(u z^{\tp}) \in \mathcal{H}$ by
+\[
+  X := \sum_{i' \in I^c,\, i' < i_t}\;\sum_{i \in I,\, i \ge i_t}
+    \frac{\langle e_{i'}, u \rangle \langle e_i, z \rangle}{a_i - a_{i'}}\,
+    e_{i'} e_i^{\tp}.
+\]
+Using $L_B = L_C - L_A$, we have
+$\mathcal{Q}(X) = -\langle X, L_A X \rangle_{\mathcal{H}} +
+\langle L_A X, L_C^{-1} L_A X \rangle_{\mathcal{H}}$. Here
+$\langle X, L_A X \rangle_{\mathcal{H}} > 0$ since every denominator obeys
+$a_i - a_{i'} > 0$ ($i' < i_t \le i$) and $u, z \ne 0$, while
+$\langle L_A X, L_C^{-1} L_A X \rangle_{\mathcal{H}} =
+\sum_{k' \in K^c,\, k' > k_t} \sum_{k \in K,\, k \le k_t}
+\langle v_{k'}, u \rangle^2 \langle v_k, z \rangle^2 / (c_k - c_{k'}) \le 0$
+since $c_k - c_{k'} < 0$. Hence $\mathcal{Q}(X) < 0$, contradiction.
+
+\emph{Step 2: Index-sum bound.} For any $r$-element subset
+$S \subseteq \{1, \dots, n\}$, splitting $\{(s, s') \in S \times \{1, \dots, n\}
+: s' < s\}$ into $S \times S^c$ and $S \times S$ gives
+$|\{(s, s') \in S \times S^c : s' < s\}| = \sum_{s \in S} s - r(r + 1)/2$
+(\leandecl{card\_inversions\_add\_choose}{1811}). Applying
+Lemma~\ref{lem:woodbury} to $P = L_A$, $R = L_B$, $Q = L_C$ with the positive
+eigenspaces of $L_A$ and $L_B$ and the negative eigenspace of $L_C$ (of
+dimension $r(n - r) - (\sum_{k \in K} k - r(r + 1)/2)$) yields
+$\sum_{i \in I} i + \sum_{j \in J} j \le \sum_{k \in K} k + r(r + 1)/2$.
+
+\emph{Step 3: Contradiction.} Since $a_{p+1} - a_p > 1$, the map
+$p \mapsto a_p - p$ is increasing, so Step~1 gives
+$\sum_{i \in I}(a_i - i) \le \sum_{k \in K}(a_k - k)$. Combining~\eqref{eq:block-trace},
+Step~2, and $\sum_{j \in J}(\rho_n)_j = \sum_{j \in J} j - r(n + 1)/2$ gives
+\[
+  \sum_{k \in K} c_k
+    \le \sum_{i \in I}(a_i - i) + \sum_{k \in K} k - \frac{r(n - r)}{2}
+    \le \sum_{k \in K} a_k - \frac{r(n - r)}{2},
+\]
+contradicting $\sum_{k \in K}(c_k - a_k) > -r(n - r)/2$.
+\end{proof}
+
+\section{Proof of the Weyl-vector Horn polytope identity}\label{sec:realize}
+
+Fix $n \ge 2$ and $a \in H_n$ with strict gaps $a_{i+1} - a_i > 1$ for
+$1 \le i \le n - 1$. For each triple $(I, J, K)$ of subsets of
+$\{1, \dots, n\}$ with $0 < |I| = |J| = |K| < n$, define the \emph{critical
+trace hyperplane}
+\[
+  H_{I,J,K}(a) := \Bigl\{ x \in \R^n :
+    \sum_{k \in K} x_k = \sum_{i \in I} a_i + \sum_{j \in J} (\rho_n)_j \Bigr\},
+\]
+and let $\Sigma_a \subset \R^n$ (\leandecl{critSingLocus}{3263}) be the union
+of $H_{I_1,J_1,K_1}(a) \cap H_{I_2,J_2,K_2}(a)$ over all pairs of critical
+triples with $H_{I_1,J_1,K_1}(a) \cap H_n \ne H_{I_2,J_2,K_2}(a) \cap H_n$. As
+a finite union of closed sets, $\Sigma_a$ is closed
+(\leandecl{isClosed\_critSingLocus}{3271}).
+
+\begin{lemma}[Segment avoidance;
+  \leandecl{exists\_segment\_disjoint\_critSingLocus}{3299}]\label{lem:avoid}
+Given $p_1, q_1 \in H_n$ with $p_1 \notin \Sigma_a$ and any real number
+$\varepsilon > 0$, there exists $q \in H_n$ satisfying
+$\max_{1 \le i \le n} |q_i - q_{1,i}| < \varepsilon$ such that
+$(1 - t)p_1 + tq \notin \Sigma_a$ for all $t \in [0, 1]$.
+\end{lemma}
+
+\begin{proof}
+For each pair $((I_1, J_1, K_1), (I_2, J_2, K_2))$ whose $H_n$-slices are
+distinct yet intersect at some $y \in H_n$, define $\ell_s : H_n \to \R$ by
+$\ell_s(u) := \sum_{k \in K_s} u_k$ and
+$c_s := \sum_{i \in I_s} a_i + \sum_{j \in J_s} (\rho_n)_j -
+\sum_{k \in K_s} p_{1,k}$ ($s = 1, 2$). Since $p_1 \notin \Sigma_a$, we have
+$(c_1, c_2) \ne (0, 0)$. The functional
+$\varphi := c_2 \ell_1 - c_1 \ell_2 : H_n \to \R$ vanishes on $x - p_1$ for all
+$x \in H_n \cap H_{I_1,J_1,K_1}(a) \cap H_{I_2,J_2,K_2}(a)$, and
+$\varphi \ne 0$: each $\ell_s$ is nonzero on $H_n$ (tested on
+$e_{k_s} - e_{k'_s}$ with $k_s \in K_s$, $k'_s \notin K_s$), and if
+$c_1, c_2 \ne 0$, then $\varphi = 0$ would force $\ker \ell_1 = \ker \ell_2$
+and thus $y + \ker \ell_1 = y + \ker \ell_2$, a contradiction. Listing these
+finitely many nonzero functionals as $\varphi_1, \dots, \varphi_N$, pigeonhole
+chooses $d \in H_n$ with $\varphi_j(d) \ne 0$ for all $j$, and then chooses
+$0 \le m \le N$ (for tiny $\eta > 0$) so that
+$u_m := (q_1 - p_1) + (m + 1)\eta d$ obeys $\varphi_j(u_m) \ne 0$ for all $j$.
+Setting $q := p_1 + u_m$, no $((1 - t)p_1 + tq) - p_1 = t u_m$ ($t \in (0, 1]$)
+lies in $\bigcup_{j=1}^N \ker \varphi_j$, so the segment avoids $\Sigma_a$.
+\end{proof}
+
+Define the open strict polytope
+\[
+  \Omega_a := \Bigl\{ x \in H_n : x_1 < \cdots < x_n \ \text{and}\
+    \sum_{k \in K}(x_k - a_k) > -\frac{|K|(n - |K|)}{2}\
+    (0 < |K| < n) \Bigr\},
+\]
+and write $S_a := \{\Phi_a(U) : U \in \Orth(n)\}$, where
+$\Phi_a(U) := \specup(\diag(a) + U\,\diag(\rho_n)\,U^{\tp})$.
+
+\begin{lemma}[Non-critical interior seed;
+  \leandecl{exists\_initial\_noncrit\_point}{3611}]\label{lem:seed}
+If $n \ge 2$ and $a \in H_n$ satisfies $a_{i+1} - a_i > 1$ for all
+$1 \le i \le n - 1$, then $(\Omega_a \cap S_a) \setminus \Sigma_a$ is nonempty.
+\end{lemma}
+
+\begin{proof}
+Define the skew-symmetric tridiagonal matrix $Z \in M_n(\R)$ with
+$Z_{i+1,i} = 2^{i-1}$, $Z_{i,i+1} = -2^{i-1}$ ($1 \le i \le n - 1$), and all
+other entries $0$, and set
+$C(s) := \diag(a) + U_Z(s)\,\diag(\rho_n)\,U_Z(s)^{\tp}$. At $s = 0$,
+$c_0 = a + \rho_n$ is strictly increasing. Lemmas~\ref{lem:cayley}
+and~\ref{lem:pert} give $\mu_{1,k} = 0$ and, after canceling internal pairs in
+$K \times K$,
+\[
+  \gamma_K := \sum_{k \in K} \mu_{2,k}
+    = \sum_{i=1}^{n-1} \varepsilon_K(i)\,4^{i-1}\,w_i, \qquad
+  w_i := \frac{a_{i+1} - a_i}{a_{i+1} - a_i + 1} \in \Bigl(\frac{1}{2}, 1\Bigr),
+\]
+where $\varepsilon_K(i)$ equals $+1$ if $i \in K$, $i + 1 \notin K$, equals
+$-1$ if $i \notin K$, $i + 1 \in K$, and equals $0$ otherwise. For every
+$0 < |K| < n$, let $i_{\max}$ be the largest index with
+$\varepsilon_K(i) \ne 0$; its term has magnitude
+$4^{i_{\max}-1} w_{i_{\max}} > \frac{1}{2}\cdot 4^{i_{\max}-1}$, strictly
+dominating $\sum_{j=0}^{i_{\max}-2} 4^j = (4^{i_{\max}-1} - 1)/3$, so
+$\gamma_K \ne 0$. When $K = \{1, \dots, r\}$, $\gamma_K = 4^{r-1} w_r > 0$.
+Hence for small $s_0 > 0$, $p_1 := \specup(C(s_0)) \in S_a$ is strictly
+increasing, satisfies all strict Lidskii inequalities (via $\gamma_K > 0$ on
+prefixes and strictness at $s = 0$ on non-prefixes), and avoids every single
+$H_{I,J,K}(a)$ (hence $\Sigma_a$).
+\end{proof}
+
+\begin{theorem}[Strict interior realization;
+  \leandecl{exists\_orth\_realize\_strict}{4725}]\label{thm:strict}
+If $n \ge 2$ and $a \in H_n$ satisfies $a_{i+1} - a_i > 1$ for all
+$1 \le i \le n - 1$, then $\Omega_a \subseteq S_a$.
+\end{theorem}
+
+\begin{proof}
+Since $\Orth(n)$ is compact (\leandecl{isCompact\_orthMat}{4363}) and $\Phi_a$
+is continuous by Lemma~\ref{lem:cf}(3)
+(\leandecl{continuous\_realSpecMap}{4384}), $S_a$ is compact and closed. Suppose
+some $c \in \Omega_a$ lies outside $S_a$, and pick
+$p_1 \in (\Omega_a \cap S_a) \setminus \Sigma_a$ by Lemma~\ref{lem:seed}. Since
+$\Omega_a \setminus S_a$ is open, Lemma~\ref{lem:avoid} yields
+$q \in \Omega_a \setminus S_a$ such that $\gamma(t) := (1 - t)p_1 + tq$ lies in
+$\Omega_a \setminus \Sigma_a$ for all $t \in [0, 1]$. Put
+$t^* := \sup\{t \in [0, 1] : \gamma([0, t]) \subseteq S_a\} \in [0, 1)$; then
+$c_0 := \gamma(t^*) \in (\Omega_a \cap S_a) \setminus \Sigma_a$. Choose
+$r_0 > 0$ so that $\{x \in H_n : \max_i |x_i - c_{0,i}| < r_0\} \subseteq
+\Omega_a \setminus \Sigma_a$, and pick $t_1 \in (t^*, 1]$ with
+$q^* := \gamma(t_1) \notin S_a$ and $\|c_0 - q^*\| < r_0/3$.
+
+Let $U_0 \in \Orth(n)$ minimize $U \mapsto \|\Phi_a(U) - q^*\|^2$ over
+$\Orth(n)$, and set $c^* := \Phi_a(U_0)$,
+$B_0 := U_0\,\diag(\rho_n)\,U_0^{\tp}$, $A := \diag(a)$, and $C_0 := A + B_0$.
+Then $\|c^* - q^*\| \le \|c_0 - q^*\| < r_0/3$, whence
+$\|c^* - c_0\| < 2r_0/3 < r_0$ and $c^* \in \Omega_a \setminus \Sigma_a$
+(in particular $c^*$ is simple), while $w := c^* - q^* \in H_n \setminus \{0\}$.
+Let $v_1, \dots, v_n$ be an orthonormal eigenbasis of $C_0$
+($C_0 v_k = c^*_k v_k$). Applying Lemmas~\ref{lem:cayley} and~\ref{lem:pert} to
+$s \mapsto U_Z(s) U_0$ for any skew-symmetric $Z \in M_n(\R)$ gives the
+first-order condition $\sum_{k=1}^n w_k \langle v_k, (Z B_0 - B_0 Z)v_k \rangle
+= 0$, and, whenever $\langle v_k, (Z B_0 - B_0 Z)v_k \rangle = 0$ for all $k$,
+the second-order condition $\sum_{k=1}^n w_k \mu_{2,k}(Z) \ge 0$.
+
+Form $Y := \sum_{k=1}^n w_k v_k v_k^{\tp} \in \Sym_n(\R)$, which commutes with
+$C_0$. Stationarity gives $\tr(Z(B_0 Y - Y B_0)) = 0$ for all skew-symmetric
+$Z$; setting $Z = B_0 Y - Y B_0$ forces $B_0 Y = Y B_0$, hence also $AY = YA$.
+Thus for each $\eta \in V := \{w_1, \dots, w_n\}$, the eigenspace
+$\spn\{v_k : k \in K_\eta\}$ ($K_\eta := \{k : w_k = \eta\}$) is invariant
+under $A$ and $B_0$, and Lemma~\ref{lem:inv} puts
+$c^* \in H_{I_\eta, J_\eta, K_\eta}(a)$ whenever $0 < |K_\eta| < n$. Now
+$|V| \ne 1$ since $\sum_k w_k = 0$ and $w \ne 0$. If $|V| \ge 3$, pick distinct
+$\eta_1, \eta_2, \eta_3 \in V$ attained at $k_1, k_2, k_3$; then
+$c^* \in H_{I_{\eta_1},J_{\eta_1},K_{\eta_1}}(a) \cap
+H_{I_{\eta_2},J_{\eta_2},K_{\eta_2}}(a)$, and the shift
+$c^* + e_{k_1} - e_{k_3} \in H_n$ separates the two hyperplanes, contradicting
+$c^* \notin \Sigma_a$. Therefore $V = \{\eta_1, \eta_2\}$ with
+$\eta_1 < \eta_2$. Set $K := K_{\eta_2}$, so $0 < |K| < n$ and
+$K^c = K_{\eta_1}$. Proposition~\ref{prop:hessian} yields a skew-symmetric $Z$
+with $\langle v_k, (Z B_0 - B_0 Z)v_k \rangle = 0$ for all $k$ and
+$\sum_{k \in K} \mu_{2,k}(Z) < 0$. Since $\sum_{k=1}^n \mu_{2,k}(Z) = 0$ by
+$\tr(B_2) = 0$ and antisymmetry of the resolvent terms,
+\[
+  0 \le \sum_{k=1}^n w_k \mu_{2,k}(Z)
+    = (\eta_2 - \eta_1) \sum_{k \in K} \mu_{2,k}(Z) < 0,
+\]
+a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:weyl-horn}
+  \textup{(\leandecl{subset\_realHornPolytope\_weylVector}{5341})}]
+By Corollary~\ref{cor:fwd}, it suffices to show
+$(a + \Pi_{n-1}) \cap P_n \subseteq Q_{\R}(a, \rho_n)$. For $n = 1$,
+$H_1 = \{0\}$ and $A = B = 0$ works. For $n \ge 2$, let
+$c \in (a + \Pi_{n-1}) \cap P_n$, and for each $m \ge 0$ put
+$\varepsilon_m := 1/(m + 2) \in (0, 1)$,
+$a^{(m)} := a + 2\varepsilon_m \rho_n \in H_n$, and
+$c^{(m)} := a^{(m)} + (1 - \varepsilon_m)(c - a) \in H_n$. Then
+$a^{(m)}_{i+1} - a^{(m)}_i \ge 1 + 2\varepsilon_m > 1$,
+$c^{(m)}_{i+1} - c^{(m)}_i = \varepsilon_m(a_{i+1} - a_i) + 2\varepsilon_m +
+(1 - \varepsilon_m)(c_{i+1} - c_i) \ge 3\varepsilon_m > 0$, and for every
+$0 < |K| < n$,
+\[
+  \sum_{k \in K}\bigl(c^{(m)}_k - a^{(m)}_k\bigr)
+    = (1 - \varepsilon_m)\sum_{k \in K}(c_k - a_k)
+    \ge -(1 - \varepsilon_m)\frac{|K|(n - |K|)}{2}
+    > -\frac{|K|(n - |K|)}{2}.
+\]
+Thus $c^{(m)} \in \Omega_{a^{(m)}}$, so Theorem~\ref{thm:strict} supplies
+$U_m \in \Orth(n)$ realizing $c^{(m)}$. Extracting a convergent subsequence
+$U_{m_\ell} \to U \in \Orth(n)$ by compactness and passing to the limit via
+Lemma~\ref{lem:cf}(3) yields
+$\specup(\diag(a) + U\,\diag(\rho_n)\,U^{\tp}) = c \in Q_{\R}(a, \rho_n)$.
+\end{proof}
+
+\section{\texorpdfstring{Voronoi structure of $\Pi_{n-1}$ and periodic
+  tessellation}{Voronoi structure and periodic tessellation}}\label{sec:voronoi}
+
+\subsection{Level-set Voronoi characterization}\label{subsec:voronoi}
+
+For each $K \subseteq \{1, \dots, n\}$ of size $r = |K|$, define the \emph{cut
+vector} $v_K \in A_{n-1}^*$ (\leandecl{cutVec}{5566}) by $(v_K)_i := -(n - r)$
+for $i \in K$ and $(v_K)_i := r$ for $i \notin K$; note that
+$\omega_k = v_{\{1, \dots, k\}}$. Direct summation gives
+$\|v_K\|^2 = n r(n - r)$ (\leandecl{cutVec\_normSq}{5590}) and, for every
+$x \in H_n$,
+\[
+  \langle x, v_K \rangle
+    = -(n - r)\sum_{k \in K} x_k + r\sum_{i \notin K} x_i
+    = -n\sum_{k \in K} x_k
+\]
+(\leandecl{dotProduct\_cutVec}{5603}), so the Voronoi half-space
+$2\langle x, v_K \rangle \le \|v_K\|^2$ is identical to the facet inequality
+$\sum_{k \in K} x_k \ge -r(n - r)/2$. Moreover, applying~\eqref{eq:perm} to
+$\{i\}$ and $\{i\}^c$ gives $|x_i| \le (n - 1)/2$ for all $x \in \Pi_{n-1}$
+(\leandecl{abs\_coord\_le\_of\_mem\_weylPermutohedron}{5885}).
+
+\begin{proposition}[{Voronoi inequalities of $\Pi_{n-1}$~\cite{ConwaySloane1999};
+  \leandecl{voronoi\_ineq\_of\_mem\_weylPermutohedron}{5620}}]\label{prop:voronoi}
+Let $n \ge 1$ and $x \in \Pi_{n-1}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item For every $\lambda \in A_{n-1}^*$,
+    $2\langle x, \lambda \rangle \le \|\lambda\|^2$, equivalently
+    $\|x\|^2 \le \|x - \lambda\|^2$.
+  \item If $\sum_{k \in K} x_k > -|K|(n - |K|)/2$ for all $0 < |K| < n$, then
+    $2\langle x, \lambda \rangle < \|\lambda\|^2$ for every nonzero
+    $\lambda \in A_{n-1}^*$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Induct on $s = |\{\lambda_1, \dots, \lambda_n\}| \ge 1$. If $s = 1$, then
+$\sum_i \lambda_i = 0$ forces $\lambda = 0$. If $s \ge 2$, let $\mu_0 < \mu_1$
+be the two smallest values of $\lambda$, set
+$K_0 := \{i : \lambda_i = \mu_0\}$ ($0 < |K_0| < n$), and write
+$\mu_1 - \mu_0 = nd$ with $d \in \Z_{\ge 1}$. Put
+$\lambda' := \lambda - d v_{K_0} \in A_{n-1}^*$ and
+$\alpha := \mu_1 - d|K_0| = \mu_0 + d(n - |K_0|)$. Then $\lambda'_i = \alpha$
+whenever $\lambda_i \in \{\mu_0, \mu_1\}$ and $\lambda'_i \ge \alpha$ for all
+$i$, so $|\{\lambda'_1, \dots, \lambda'_n\}| = s - 1$ and
+$\langle v_{K_0}, \lambda' \rangle = \sum_{i=1}^n (v_{K_0})_i(\lambda'_i -
+\alpha) = \sum_{i \notin K_0} |K_0|(\lambda'_i - \alpha) \ge 0$. Since
+$d^2 \ge d$,
+\[
+  \|\lambda\|^2
+    = d^2\|v_{K_0}\|^2 + 2d\langle v_{K_0}, \lambda' \rangle + \|\lambda'\|^2
+    \ge d\|v_{K_0}\|^2 + \|\lambda'\|^2.
+\]
+Using the induction hypothesis $2\langle x, \lambda' \rangle \le \|\lambda'\|^2$
+and $2\langle x, v_{K_0} \rangle \le \|v_{K_0}\|^2$ (strict in~(2)) gives
+$2\langle x, \lambda \rangle = d(2\langle x, v_{K_0} \rangle) +
+2\langle x, \lambda' \rangle \le \|\lambda\|^2$ (strict in~(2)).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:periodic} and low-dimensional
+  examples}\label{subsec:proof-periodic}
+
+\begin{proof}[Proof of Theorem~\ref{thm:periodic} and
+  Corollary~\ref{cor:mo313075}]
+Fix an integer $n \ge 2$. Since $(\omega_k)_{i+1} - (\omega_k)_i = n\delta_{ik}$
+(see \leandecl{fundamentalWeightVec\_diff}{5786}), every center $a_m$ satisfies
+$(a_m)_{i+1} - (a_m)_i = 1 + n m_i \ge 1$ (\leandecl{tileCenter\_gap}{5837}), so
+$a_m, \rho_n \in P_n$ and~(1) follows from Theorem~\ref{thm:weyl-horn}
+(\leandecl{weylTile\_eq}{5881}).
+
+\emph{Covering} (\leandecl{chamber\_subset\_iUnion\_weylTile}{5996}). Clearly
+$T_m \subseteq P_n$. Conversely, let $c \in P_n$ and $y := c - \rho_n \in H_n$.
+For every $R \ge 0$, $\{\lambda \in A_{n-1}^* : \|y - \lambda\|^2 \le R\}$ is
+finite (\leandecl{finite\_dualRootLattice\_ball}{5904}) because
+$\lambda \mapsto ((\lambda_{i+1} - \lambda_i)/n)_{i=1}^{n-1}$ is injective on
+$H_n$ with bounded image. Taking $R = \|y\|^2$ (containing $0$), choose a
+global minimizer $\lambda \in A_{n-1}^*$ of $\|y - \lambda\|^2$ that maximizes
+$\langle \rho_n, \lambda \rangle$, and put $x := y - \lambda \in H_n$. For all
+$K \subseteq \{1, \dots, n\}$, $\|x\|^2 \le \|x - v_K\|^2$ gives
+$2\langle x, v_K \rangle \le \|v_K\|^2$, so $x \in \Pi_{n-1}$. If some
+$1 \le i \le n - 1$ had $\lambda_{i+1} - \lambda_i \le -n$, then
+$x_{i+1} - x_i = (c_{i+1} - c_i) - 1 - (\lambda_{i+1} - \lambda_i) \ge n - 1$;
+combined with $|x_i|, |x_{i+1}| \le (n - 1)/2$, this forces
+$x_i = -(n - 1)/2$ and $x_{i+1} = (n - 1)/2$. If $(\rho_n)_i < 0$, then
+$2\langle x, v_{\{i\}} \rangle = n(n - 1) = \|v_{\{i\}}\|^2$, so
+$\lambda + v_{\{i\}}$ is also a global minimizer with
+$\langle \rho_n, v_{\{i\}} \rangle = -n(\rho_n)_i > 0$; if $(\rho_n)_i \ge 0$,
+then $(\rho_n)_{i+1} > 0$ and $K = \{i + 1\}^c$ gives
+$2\langle x, v_K \rangle = n(n - 1) = \|v_K\|^2$, so $\lambda + v_K$ is a
+global minimizer with $\langle \rho_n, v_K \rangle = n(\rho_n)_{i+1} > 0$, both
+contradicting maximality. Thus
+$m_i := (\lambda_{i+1} - \lambda_i)/n \in \Z_{\ge 0}$, $a_m = \rho_n + \lambda$,
+and $c - a_m = x \in \Pi_{n-1}$, so $c \in T_m$.
+
+\emph{Local finiteness} (\leandecl{locallyFinite\_weylTile}{6310}). Around any
+$x_0 \in H_n$, let $U = \{c \in H_n : \max_i |c_i - x_{0,i}| < 1\}$. If
+$c \in U \cap T_m$, then $|c_i - (a_m)_i| \le (n - 1)/2$ bounds every
+$|(a_m)_i|$ and hence bounds $n m_i = (a_m)_{i+1} - (a_m)_i - 1$, leaving only
+finitely many $m \in \Z_{\ge 0}^{n-1}$.
+
+\emph{Nonempty interiors} (\leandecl{tileCenter\_mem\_interior\_weylTile}{6162}).
+Whenever $c \in H_n$ obeys $\max_i |c_i - (a_m)_i| < 1/(2n)$, we have
+$c_{i+1} - c_i > 1 - 1/n \ge 1/2 > 0$ and, for $0 < r := |K| < n$,
+$\sum_{k \in K}(c_k - (a_m)_k) \ge -r/(2n) \ge -1/2 \ge -r(n - r)/2$, so
+$c \in T_m$ and $a_m \in \intr_{H_n}(T_m)$.
+
+\emph{Disjoint interiors and injectivity.} By
+\leandecl{strict\_permutohedron\_of\_mem\_interior\_weylTile}{6213}, if
+$c \in \intr_{H_n}(T_m)$, then an open $\ell^\infty$-ball of radius
+$\varepsilon > 0$ in $H_n$ around $c$ lies in $T_m$, and perturbing $c$ by
+$-(\varepsilon/2)(e_{k_1} - e_{k_2})$ ($k_1 \in K$, $k_2 \notin K$) gives
+$\sum_{k \in K}(c_k - (a_m)_k) > -|K|(n - |K|)/2$ for all $0 < |K| < n$. If
+$c \in \intr_{H_n}(T_{m_1}) \cap \intr_{H_n}(T_{m_2})$ with $m_1 \ne m_2$, then
+$\mu := a_{m_2} - a_{m_1} \in A_{n-1}^* \setminus \{0\}$, and
+Proposition~\ref{prop:voronoi}(2) applied to $(c - a_{m_1}, \mu)$ and
+$(c - a_{m_2}, -\mu)$ yields the contradiction
+$\|c - a_{m_1}\|^2 < \|c - a_{m_2}\|^2 < \|c - a_{m_1}\|^2$
+(\leandecl{disjoint\_interior\_weylTile}{6261}). Injectivity follows since
+$a_{m_1} \in \intr_{H_n}(T_{m_1})$ (\leandecl{weylTile\_injective}{6302}).
+
+\emph{Interior periodicity} (\leandecl{weylTile\_eq\_full\_permutohedron}{6349}).
+If $m_k \ge 1$ for all $k$, then $(a_m)_{i+1} - (a_m)_i \ge n + 1$; hence
+$c - a_m \in \Pi_{n-1}$ implies $c_{i+1} - c_i \ge (n + 1) - (n - 1) = 2 > 0$,
+so $c \in P_n$ automatically and $T_m = a_m + \Pi_{n-1}$.
+
+Corollary~\ref{cor:mo313075} follows by setting
+$\mathcal{T}_n := \{T_m : m \in \Z_{\ge 0}^{n-1}\}$.
+\end{proof}
+
+\begin{remark}[Low-dimensional geometry and rescaling]\label{rem:examples}
+For $n = 2$, $\rho_2 = (-\frac{1}{2}, \frac{1}{2})$, $\omega_1 = (-1, 1)$, and
+$T_{(m)} = \{(-t, t) : m \le t \le m + 1\}$ tiles the ray $P_2$. For $n = 3$,
+$\rho_3 = (-1, 0, 1)$, $\omega_1 = (-2, 1, 1)$, $\omega_2 = (-1, -1, 2)$, and
+$\Pi_2 = \{x \in H_3 : |x_i| \le 1\}$ is a regular hexagon of side length
+$\sqrt{2}$; the tiling $T_{(m_1,m_2)}$ comprises the apex kite $T_{(0,0)}$ with
+vertices $(0,0,0)$, $(-2,1,1)$, $(-2,0,2)$, $(-1,-1,2)$, two boundary strips of
+congruent pentagons $T_{(m_1,0)}$ ($m_1 \ge 1$; e.g.\ $T_{(1,0)}$ has vertices
+$(-2,1,1)$, $(-4,2,2)$, $(-4,1,3)$, $(-3,0,3)$, $(-2,0,2)$) and $T_{(0,m_2)}$
+($m_2 \ge 1$), and the interior hexagonal honeycomb $a_{(m_1,m_2)} + \Pi_2$ for
+$m_1, m_2 \ge 1$. For $n = 4$, $\rho_4 = (-\frac{3}{2}, -\frac{1}{2},
+\frac{1}{2}, \frac{3}{2})$ and $\Pi_3$ is the truncated octahedron ($8$
+hexagonal and $6$ square facets), giving $2^3 = 8$ translation classes and an
+interior body-centered cubic tessellation of $P_4$ for $m_1, m_2, m_3 \ge 1$.
+Finally, scaling $\rho_n$ and $A_{n-1}^*$ by any $h > 0$ yields a one-parameter
+family of periodic Horn tessellations of $P_n$ of arbitrarily fine mesh.
+\end{remark}
+
+\section{Formal verification in Lean 4}\label{sec:lean}
+
+The entire proof is formalized in the 6,459-line Lean~4 file
+\leanid{Mathoverflow313075.lean} (namespace \leanid{Mathoverflow313075},
+134 top-level declarations: 22 public and 112 private), using the single import
+\texttt{Mathlib.\allowbreak Analysis.\allowbreak Matrix.\allowbreak Spectrum}. The public
+domain and tile
+definitions comprise \leandecl{TraceZero}{52}, \leandecl{chamber}{55},
+\leandecl{increasingSpectrum}{58}, \leandecl{hornPolytope}{64}, the real
+counterparts \leandecl{realIncreasingSpectrum}{71} and
+\leandecl{realHornPolytope}{77},
+\leandecl{weylVec}{84}, \leandecl{sum\_weylVec}{97},
+\leandecl{weylVector}{103}, the scaled weights
+\leandecl{fundamentalWeightVec}{108}, \leandecl{tileCenterVec}{112},
+\leandecl{sum\_tileCenterVec}{155}, \leandecl{tileCenter}{162},
+\leandecl{weylPermutohedron}{167}, and \leandecl{weylTile}{173}. Table~\ref{tab:structure} summarizes the module
+layout. Verification with \texttt{\#print axioms} confirms that all four
+exported main theorems---\leandecl{realHornPolytope\_weylVector}{5537},
+\leandecl{hornPolytope\_weylVector}{5550},
+\leandecl{periodic\_weylVector\_tiling}{6373}, and
+\leandecl{mathoverflow\_313075}{6400}---depend exclusively on the three standard
+Lean axioms \leanid{propext}, \leanid{Classical.choice}, and
+\leanid{Quot.sound}, with no \leanid{sorry} or reflection tactics.
+
+\begin{table}[ht]
+\centering
+\caption{Structure of \leanid{Mathoverflow313075.lean} (6,459 lines,
+134 declarations).}\label{tab:structure}
+\small
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Paper & Line range & Decls & Contents \\
+\midrule
+\S\ref{subsec:bg}--\S\ref{subsec:main} & 49--175 & 18 &
+  Chamber, Horn polytopes, $\rho_n$, $\omega_k$, $\Pi_{n-1}$, $T_m$ \\
+\S\ref{sec:lidskii} & 176--632 & 31 &
+  Ordered spectra, eigenbases, Courant--Fischer \\
+\S\ref{sec:lidskii} & 633--825 & 5 &
+  Lidskii splitting and forward inclusion \\
+\S\ref{sec:cayley} & 826--1703 & 33 &
+  Frobenius--Weyl, Cayley curves, $O(|s|^3)$ spectrum \\
+\S\ref{sec:sylvester} & 1704--3250 & 8 &
+  Sylvester operators and Hessian obstruction \\
+\S\ref{sec:realize} & 3251--5558 & 14 &
+  $\Sigma_a$-avoidance, seed, Theorem~\ref{thm:weyl-horn} \\
+\S\ref{sec:voronoi} & 5559--6364 & 23 &
+  Level-set Voronoi and chamber tessellation \\
+\S\ref{subsec:main} & 6365--6429 & 2 &
+  Theorem~\ref{thm:periodic} and Corollary~\ref{cor:mo313075} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Bhatia1997}
+R.~Bhatia, \emph{Matrix Analysis}, Grad.\ Texts in Math., vol.~169,
+Springer-Verlag, New York, 1997, doi:10.1007/978-1-4612-0653-8.
+
+\bibitem{Bhatia2001}
+R.~Bhatia, Linear algebra to quantum cohomology: the story of Alfred Horn's
+inequalities, \emph{Amer.\ Math.\ Monthly} \textbf{108} (2001), no.~4,
+289--318, doi:10.1080/00029890.2001.11919754.
+
+\bibitem{ConwaySloane1999}
+J.~H. Conway and N.~J.~A. Sloane, \emph{Sphere Packings, Lattices and Groups},
+3rd ed., Grundlehren Math.\ Wiss., vol.~290, Springer-Verlag, New York, 1999,
+doi:10.1007/978-1-4757-6568-7.
+
+\bibitem{CMZ2020}
+R.~Coquereaux, C.~McSwiggen, and J.-B. Zuber, On Horn's problem and its volume
+function, \emph{Comm.\ Math.\ Phys.} \textbf{376} (2020), no.~3, 2409--2439,
+doi:10.1007/s00220-019-03646-7.
+
+\bibitem{Fulton2000}
+W.~Fulton, Eigenvalues, invariant factors, highest weights, and Schubert
+calculus, \emph{Bull.\ Amer.\ Math.\ Soc.\ (N.S.)} \textbf{37} (2000), no.~3,
+209--249, doi:10.1090/S0273-0979-00-00865-X.
+
+\bibitem{GuilleminSternberg1982}
+V.~Guillemin and S.~Sternberg, Convexity properties of the moment mapping,
+\emph{Invent.\ Math.} \textbf{67} (1982), no.~3, 491--513,
+doi:10.1007/BF01398933.
+
+\bibitem{Horn1962}
+A.~Horn, Eigenvalues of sums of Hermitian matrices, \emph{Pacific J.\ Math.}
+\textbf{12} (1962), no.~1, 225--241, doi:10.2140/pjm.1962.12.225.
+
+\bibitem{Kirwan1984}
+F.~Kirwan, Convexity properties of the moment mapping, III, \emph{Invent.\
+Math.} \textbf{77} (1984), no.~3, 547--552, doi:10.1007/BF01388838.
+
+\bibitem{Klyachko1998}
+A.~A. Klyachko, Stable bundles, representation theory and Hermitian operators,
+\emph{Selecta Math.\ (N.S.)} \textbf{4} (1998), no.~3, 419--445,
+doi:10.1007/s000290050037.
+
+\bibitem{KnutsonTao1999}
+A.~Knutson and T.~Tao, The honeycomb model of $\mathrm{GL}_n(\C)$ tensor
+products~I: Proof of the saturation conjecture, \emph{J.\ Amer.\ Math.\ Soc.}
+\textbf{12} (1999), no.~4, 1055--1090, doi:10.1090/S0894-0347-99-00299-4.
+
+\bibitem{Lidskii1950}
+V.~B. Lidskii, The proper values of the sum and product of symmetric matrices,
+\emph{Dokl.\ Akad.\ Nauk SSSR (N.S.)} \textbf{75} (1950), no.~6, 769--772
+(in Russian).
+
+\bibitem{Rado1952}
+R.~Rado, An inequality, \emph{J.\ London Math.\ Soc.} \textbf{27} (1952),
+no.~1, 1--6, doi:10.1112/jlms/s1-27.1.1.
+
+\bibitem{Serre2018}
+D.~Serre, Tiling with Horn's polytopes, MathOverflow question 313075, asked
+October~17, 2018, \url{https://mathoverflow.net/questions/313075}.
+
+\bibitem{Weyl1912}
+H.~Weyl, Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller
+Differentialgleichungen (mit einer Anwendung auf die Theorie der
+Hohlraumstrahlung), \emph{Math.\ Ann.} \textbf{71} (1912), no.~4, 441--479,
+doi:10.1007/BF01456804.
+
+\bibitem{Wielandt1955}
+H.~Wielandt, An extremum property of sums of eigenvalues, \emph{Proc.\ Amer.\
+Math.\ Soc.} \textbf{6} (1955), no.~1, 106--110,
+doi:10.1090/S0002-9939-1955-0067842-9.
+
+\end{thebibliography}
+
+\end{document}
